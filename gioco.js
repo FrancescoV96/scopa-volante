@@ -1,17 +1,18 @@
 /* Partita, comandi e schermate. Lo stile grafico (film o cartone) è una vista intercambiabile. */
-import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=5';
-const VERS='5';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
+import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=6';
+const VERS='6';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
 /* se il browser ha in memoria una pagina di un'altra versione, la richiede aggiornata (una volta sola) */
 if(document.documentElement.dataset.v!==VERS&&!location.search.includes('v='+VERS)){location.replace(location.pathname+'?v='+VERS);throw new Error('aggiornamento')}
 const $=i=>document.getElementById(i),KEYF='scopa-volante-prova-film',KEY='scopa-volante-record',KEYS='scopa-volante-stile';
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-let best=+mem(KEY)||0;
-const S={mode:'idle',lane:0,px:0,run:0,t:0,fall:0,shake:0,intro:1,obs:[]};
-let start=0,stars=0,potions=0,next=0,rows=0,open=[-1,0,1],overAt=0;
-const pts=()=>Math.floor((S.run-start)/6)+stars*10+potions*50;
+/* record separati: nel cartone c'è il volo magico, che nel film non esiste */
+const BEST={film:+mem(KEY)||0,cartone:+(mem(KEY+'-cartone')??mem(KEY))||0},LUOGHI=['Lago del tramonto','Baia dorata','Festa delle lanterne'],TAPPA=1500,PIENO=10,DURATA=6;
+const S={mode:'idle',lane:0,px:0,run:0,t:0,fall:0,shake:0,intro:1,obs:[],zone:0,magic:0};
+let start=0,stars=0,potions=0,smash=0,charge=0,safe=0,next=0,rows=0,open=[-1,0,1],overAt=0;
+const pts=()=>Math.floor((S.run-start)/6)+stars*10+potions*50+smash*20;
 
 /* ---------- stili ---------- */
-const LOAD={film:()=>import('./film.js?v=5'),cartone:()=>import('./cartone.js?v=5')},BAR={film:'#060d11',cartone:'#5a1c3a'};
+const LOAD={film:()=>import('./film.js?v=6'),cartone:()=>import('./cartone.js?v=6')},BAR={film:'#060d11',cartone:'#5a1c3a'};
 const views={};let view=null,style=null,busy=false;
 async function use(name,save){
   if(busy||name===style)return;busy=true;
@@ -22,7 +23,7 @@ async function use(name,save){
       const m=await LOAD[name]();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));   // lascia comparire il messaggio
       views[name]=m.default($(name),S)}
     if(view)S.obs.forEach(view.drop);
-    view=views[name];style=name;document.documentElement.dataset.stile=name;
+    view=views[name];style=name;records();document.documentElement.dataset.stile=name;
     view.size();S.obs.forEach(view.put);view.frame(.001);
     document.querySelector('meta[name=theme-color]').content=BAR[name];
     for(const b of document.querySelectorAll('[data-usa]'))b.setAttribute('aria-pressed',b.dataset.usa===name);
@@ -47,18 +48,25 @@ function step(dt){
   S.intro+=((S.mode==='idle'?1:0)-S.intro)*Math.min(1,dt*3.2);S.shake=Math.max(0,S.shake-dt*2);
   if(S.mode==='play'){
     while(next<S.run+FAR){row(next);next+=GAP}
-    for(const o of S.obs)if(!o.hit&&Math.abs(o.z-S.run)<.85&&Math.abs(o.x-S.px)<.5){o.hit=1;view.hit(o);
-      if(o.k==='star')stars++;else if(o.k==='potion')potions++;else{crash();break}}
+    for(const o of S.obs)if(!o.hit&&Math.abs(o.z-S.run)<.85&&Math.abs(o.x-S.px)<.5){o.hit=1;view.hit(o,S.magic>0||safe>0);
+      if(o.k==='star'){stars++;if(style==='cartone'&&S.magic<=0&&++charge>=PIENO){charge=0;S.magic=DURATA;toast('Volo magico!')}}
+      else if(o.k==='potion')potions++;else if(S.magic>0||safe>0){smash++;o.gone=1}else{crash();break}}
+    if(style==='cartone'){
+      if(S.magic>0){S.magic-=dt;if(S.magic<=0){S.magic=0;safe=.5}}else safe=Math.max(0,safe-dt);
+      const z=Math.floor((S.run-start)/TAPPA)%3;if(z!==S.zone){S.zone=z;if(S.magic<=0)toast(LUOGHI[z])}
+      $('carica').style.transform=`scaleX(${S.magic>0?S.magic/DURATA:charge/PIENO})`;$('barra').classList.toggle('on',S.magic>0)}
     $('score').textContent=pts()}
-  S.obs=S.obs.filter(o=>{const ok=o.z>S.run-10&&!(o.hit&&(o.k==='star'||o.k==='potion'));if(!ok)view.drop(o);return ok});
+  S.obs=S.obs.filter(o=>{const ok=o.z>S.run-10&&!(o.hit&&(o.gone||o.k==='star'||o.k==='potion'));if(!ok)view.drop(o);return ok});
 }
 
 /* ---------- schermate ---------- */
+let tt;function toast(x){const e=$('avvisi');e.textContent=x;e.classList.remove('via');void e.offsetWidth;e.classList.add('via');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('via'),1900)}
+function records(){const b=BEST[style];$('best').textContent=b;$('irec').textContent='Il tuo record: '+b;$('irec').hidden=!b}
 function show(a,b,c,d,scelta){$('pt').textContent=a;$('ps').textContent=b;$('pd').textContent=c;$('go').textContent=d;$('scelta2').hidden=!scelta;$('panel').hidden=false}
-function screens(){$('panel').hidden=true;$('intro').hidden=true;$('hud').hidden=false;$('best').textContent=best;$('score').textContent=pts()}
-function begin(){S.obs.forEach(view.drop);S.obs=[];S.lane=S.px=S.fall=S.shake=0;start=S.run;stars=potions=rows=0;next=S.run+74;open=[-1,0,1];for(const v of Object.values(views))v.begin();S.mode='play';screens()}
-function crash(){S.mode='over';overAt=performance.now();S.fall=0;S.shake=1;const p=pts(),rec=p>best;if(rec){best=p;mem(KEY,best)}
-  setTimeout(()=>{if(S.mode!=='over')return;$('best').textContent=best;show(rec?'Nuovo record':'Fine del volo',p,`${stars===1?'1 stella':stars+' stelle'}, ${potions===1?'1 pozione':potions+' pozioni'}.${rec?'':' Record: '+best+'.'}`,'Vola di nuovo',true)},900)}
+function screens(){$('panel').hidden=true;$('intro').hidden=true;$('hud').hidden=false;$('lens').classList.add('gioco');$('barra').hidden=style!=='cartone';records();$('score').textContent=pts()}
+function begin(){S.obs.forEach(view.drop);S.obs=[];S.lane=S.px=S.fall=S.shake=0;start=S.run;stars=potions=rows=smash=charge=safe=0;S.magic=S.zone=0;$('carica').style.transform='scaleX(0)';$('barra').classList.remove('on');next=S.run+74;open=[-1,0,1];for(const v of Object.values(views))v.begin();S.mode='play';screens()}
+function crash(){S.mode='over';overAt=performance.now();S.fall=0;S.shake=1;const p=pts(),was=BEST[style],rec=p>was;if(rec){BEST[style]=p;mem(style==='film'?KEY:KEY+'-cartone',p)}
+  setTimeout(()=>{if(S.mode!=='over')return;records();show(rec?'Nuovo record':'Fine del volo',p,`${stars===1?'1 stella':stars+' stelle'}, ${potions===1?'1 pozione':potions+' pozioni'}${smash?smash===1?', 1 ostacolo sfondato':', '+smash+' ostacoli sfondati':''}.${rec?'':' Record: '+was+'.'}`,'Vola di nuovo',true)},900)}
 function pause(){if(S.mode==='play'){S.mode='pause';show('In pausa',pts(),'Fai swipe quando sei pronto.','Riprendi')}}
 function act(d){if(!view||busy)return;
   if(S.mode==='play')S.lane=Math.max(-1,Math.min(1,S.lane+d));else if(S.mode==='pause'){S.mode='play';screens()}else if(S.mode==='idle'||performance.now()-overAt>1300)begin()}
@@ -75,10 +83,10 @@ for(const b of document.querySelectorAll('[data-usa]'))b.addEventListener('click
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(view&&!busy){view.size();view.frame(.001)}});
 $('film').addEventListener('webglcontextlost',e=>{e.preventDefault();if(style!=='film')return;pause();for(const b of document.querySelectorAll('[data-usa=film]'))b.disabled=true;$('avviso').hidden=false;use('cartone')});
+$('cartone').addEventListener('webglcontextlost',e=>{e.preventDefault();if(style!=='cartone')return;pause();$('panel').hidden=true;$('load').hidden=false;guasto()});
 addEventListener('pagehide',()=>mem(KEYF,'0'));   // uscita normale: non è un blocco del 3D
 
 /* ---------- avvio ---------- */
-if(best){$('irec').textContent='Il tuo record: '+best;$('irec').hidden=false}
 let last=0;
 function loop(n){const raw=(n-last)/1000||0,dt=Math.min(.04,raw);last=n;if(!busy){if(S.mode!=='pause')step(dt);view.frame(dt);view.pace?.(raw)}requestAnimationFrame(loop)}
 const crollo=mem(KEYF)==='1';
