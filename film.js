@@ -2,7 +2,7 @@ import * as THREE from './lib/three.module.min.js';
 import { Water } from './lib/Water.js';
 import { mergeGeometries } from './lib/BufferGeometryUtils.js';
 
-import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=7';
+import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=8';
 
 /* Vista "film": disegna in 3D la partita S, senza conoscere le regole */
 export default function film(canvas,S){
@@ -231,7 +231,7 @@ function frame(dt){
   sync();if(mode==='pause')return shoot();
   const fly=mode!=='over',obs=S.obs;
   const slow=calm?.25:1;
-  for(const o of obs){const m=o.m,far=Math.min(1,Math.max(0,(FAR-(o.z-run))/40)),cl=Math.min(1,Math.max(0,(o.z-run+6.5)/4));
+  for(const o of obs){if(!o.m)continue;const m=o.m,far=Math.min(1,Math.max(0,(FAR-(o.z-run))/40)),cl=Math.min(1,Math.max(0,(o.z-run+6.5)/4));
     if(o.k==='bat')for(const[l,r,p,s,b,y]of m.wings){const f=Math.sin(t*13*slow/Math.sqrt(s)+p);l.rotation.y=r.rotation.y=-f*.75;b.position.y=y-f*.07}
     else if(o.k==='cloud'){for(const p of m.puffs){p.rotation+=p.userData.v*dt*slow;p.opacity=p.userData.o*far*cl}const f=(t*.7+m.ph)%2.4;m.flash.material.opacity=calm?.15*cl:cl*far*(f<.08?.95:f>.14&&f<.2?.7:.2)}
     else if(m.spin){m.spin.rotation.y=o.k==='star'?Math.sin(t*2*slow+o.p)*.75:t*2*slow;m.position.y=FLY+(calm?0:Math.sin(t*2.4+o.p)*.09)}}
@@ -257,7 +257,7 @@ function shoot(){
   camera.position.set(A.x+R(-s,s),A.y+R(-s,s),A.z-run);camera.lookAt(B.x,B.y,B.z-run);
   if(!calm)camera.rotateZ((lane-px)*-.025);
   renderer.render(scene,camera)}
-function size(){const w=innerWidth,h=innerHeight;asp=w/h;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=asp;camera.fov=2*Math.atan(Math.min(.86,Math.max(.36/asp,.5)))*57.2958;camera.updateProjectionMatrix()}
+function size(){const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;asp=w/h;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=asp;camera.fov=2*Math.atan(Math.min(.86,Math.max(.36/asp,.5)))*57.2958;camera.updateProjectionMatrix()}
 
 /* prepara ogni oggetto prima della partita, così il primo ostacolo non fa scattare il gioco */
 size();
@@ -267,5 +267,5 @@ let acc=0,cnt=0;
 /* se il telefono fatica, abbassa la risoluzione invece dei fotogrammi */
 function pace(raw){if(raw>=.2)return;acc+=raw;if(++cnt===50){if(acc/50>.0225&&ratio>.8){ratio=Math.max(.8,ratio*.8);size()}acc=cnt=0}}
 const begin=()=>{broom.wet=0;body.rotation.set(0,0,0)};
-return{frame,size,put,drop,hit,begin,pace};
+return{frame,size,put,drop,hit,begin,pace,dispose(){renderer.dispose();renderer.forceContextLoss()}};
 }

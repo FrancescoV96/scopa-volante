@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-v="7"><head><meta charset="utf-8">
+<html lang="it" data-v="8"><head><meta charset="utf-8">
 <title>Scopa volante</title>
 <meta name="description" content="Schiva torri, pipistrelli e nuvole con uno swipe. Quanto lontano riesci a volare?">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/icona-192.png">
 <link rel="apple-touch-icon" href="img/icona-180.png">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Cinzel;font-weight:600;font-display:swap;src:url(font/cinzel-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Grenze Gotisch";font-weight:600;font-display:swap;src:url(font/grenze-gotisch-latin-600-normal.woff2) format("woff2")}
@@ -21,6 +21,7 @@
 @font-face{font-family:Cabin;font-weight:700;font-display:swap;src:url(font/cabin-latin-700-normal.woff2) format("woff2")}
 :root{color-scheme:dark;--ink:#f1ede2;--deep:#060d11}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--deep)}
 body{color:var(--ink);font:500 16px/1.45 Cabin,system-ui,sans-serif;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -49,7 +50,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .scelta button{flex:1;margin:0;min-height:44px;border-radius:999px;background:none;color:var(--ink);font-size:16px}
 .scelta button[aria-pressed=true]{background:#e6c489;color:#1a130a}
 .scelta button:disabled{opacity:.4;cursor:default}
-#panel .scelta{margin:16px auto 0;width:100%}
+#cambia{margin-top:10px;background:none;color:inherit;border:2px solid currentColor}
+#zoom{position:absolute;left:0;top:0;width:260px;margin:0;z-index:9;transform-origin:0 0;background:#fff3dc;color:#4a1730;box-shadow:0 4px 18px rgba(0,0,0,.45);touch-action:manipulation}
+.ingrandita,.ingrandita body{touch-action:pan-x pan-y pinch-zoom}
 #avviso{margin-bottom:10px}
 html:not([data-stile=cartone]) :is(.solo,#barra){display:none!important}
 #barra{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:min(150px,36vw);pointer-events:none}
@@ -69,13 +72,13 @@ html:not([data-stile=cartone]) :is(.solo,#barra){display:none!important}
 [data-stile=cartone] h2{font-size:42px;line-height:1}
 [data-stile=cartone] :is(#hud,#intro p,.swipe){text-shadow:0 1px 5px rgba(60,14,38,.8)}
 [data-stile=cartone] #panel{background:#fff0d6;color:#4a1730;border:0;border-radius:18px;box-shadow:0 12px 0 #3a0f28}
-[data-stile=cartone] #go{background:#c0321f;color:#fff;border-radius:12px}
+[data-stile=cartone] #go{background:#c0321f;color:#fff}[data-stile=cartone] #panel button{border-radius:12px}
 [data-stile=cartone] .scelta{background:rgba(74,20,47,.7);border-color:rgba(255,226,180,.4)}
 [data-stile=cartone] .scelta button[aria-pressed=true]{background:#ffc65c;color:#4a1730}
-@media(max-height:520px){h1,[data-stile=cartone] h1{font-size:30px}.scelta{margin-bottom:8px}#panel .scelta{margin-top:8px}#intro{padding-block:16px}#panel{top:50%;padding:14px 20px}#panel .big{font-size:38px}button{margin-top:8px}}
+@media(max-height:520px){h1,[data-stile=cartone] h1{font-size:30px}.scelta{margin-bottom:8px}#intro{padding-block:16px}#panel{top:50%;padding:14px 20px}#panel .big{font-size:38px}button{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){#avvisi.via{opacity:1}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="modulepreload" href="regole.js?v=7"></head><body>
+<link rel="modulepreload" href="regole.js?v=8"></head><body>
 <canvas id="film" role="img" aria-label="Una scopa vola di notte sopra un lago illuminato dalla luna, verso un castello"></canvas>
 <canvas id="cartone" role="img" aria-label="Una scopa vola al tramonto sopra un lago, verso un castello"></canvas><div id="lens"></div>
 <div id="load"><p id="msg">Preparo il volo…</p><button id="riprova" type="button" hidden>Ricarica</button></div>
@@ -85,7 +88,8 @@ html:not([data-stile=cartone]) :is(.solo,#barra){display:none!important}
 <div id="intro" hidden><div><h1>Scopa volante</h1></div>
 <div><div class="scelta" id="scelta1" role="group" aria-label="Stile grafico"><button type="button" data-usa="film" aria-pressed="false">Film 3D</button><button type="button" data-usa="cartone" aria-pressed="false">Cartone</button></div><p id="avviso" hidden>Il 3D non è disponibile su questo dispositivo.</p><div class="swipe"><svg viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 10H3M11 2 3 10l8 8"/></svg>Fai swipe per partire<svg viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h25M19 2l8 8-8 8"/></svg></div>
 <p>Evita torri, pipistrelli e nuvole. Una stella vale 10 punti, una pozione 50.</p><p class="solo">Con 10 stelle parte il volo magico: per 6 secondi sfondi tutto.</p><p id="irec" hidden></p></div></div>
-<div id="panel" role="dialog" aria-live="polite" hidden><h2 id="pt"></h2><p class="big" id="ps"></p><p id="pd"></p><button id="go" type="button"></button><div class="scelta" id="scelta2" role="group" aria-label="Stile grafico"><button type="button" data-usa="film" aria-pressed="false">Film 3D</button><button type="button" data-usa="cartone" aria-pressed="false">Cartone</button></div></div>
+<button id="zoom" type="button" hidden>Torna alla vista normale</button>
+<div id="panel" role="dialog" aria-live="polite" hidden><h2 id="pt"></h2><p class="big" id="ps"></p><p id="pd"></p><button id="go" type="button"></button><button id="cambia" type="button"></button></div>
 <script>
 /* se il gioco non parte, lo dice invece di lasciare lo schermo vuoto */
 function guasto(e){var l=document.getElementById('load'),t=document.getElementById('msg'),b=document.getElementById('riprova');
@@ -95,5 +99,5 @@ addEventListener('error',guasto,true);addEventListener('unhandledrejection',guas
 setTimeout(function(){if(!document.documentElement.dataset.stile)guasto()},20000);
 document.getElementById('riprova').onclick=function(){location.replace(location.pathname+'?r='+Date.now())};
 </script>
-<script type="module" src="gioco.js?v=7"></script>
+<script type="module" src="gioco.js?v=8"></script>
 </body></html>

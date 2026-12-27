@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.module.min.js';
 import { mergeGeometries, mergeVertices } from './lib/BufferGeometryUtils.js';
-import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=7';
+import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=8';
 
 /* Vista "cartone": 3D con ombre a fasce e contorni, sempre a colori caldi. S è la partita, le regole stanno in gioco.js */
 export default function cartone(canvas,S){
@@ -223,7 +223,7 @@ function shoot(){
   const up=k*(asp>.9?.03:Math.max(0,Math.min(.16,(asp-.46)*1.1+.03)));camera.setViewOffset(vw,vh,wide?k*.17*vw:0,up*vh,vw,vh);
   U.cam.value.copy(camera.position);renderer.render(scene,camera)}
 let base=60;
-function size(){vw=innerWidth;vh=innerHeight;asp=vw/vh;renderer.setPixelRatio(ratio);renderer.setSize(vw,vh,false);camera.aspect=asp;base=2*Math.atan(Math.min(.86,Math.max(.36/asp,.5)))*57.2958;camera.fov=base;camera.updateProjectionMatrix();PS.value=vh*ratio/Math.tan(base/114.6)*.75}
+function size(){vw=document.documentElement.clientWidth;vh=document.documentElement.clientHeight;asp=vw/vh;renderer.setPixelRatio(ratio);renderer.setSize(vw,vh,false);camera.aspect=asp;base=2*Math.atan(Math.min(.86,Math.max(.36/asp,.5)))*57.2958;camera.fov=base;camera.updateProjectionMatrix();PS.value=vh*ratio/Math.tan(base/114.6)*.75}
 function frame(dt){
   if(S.mode==='pause')return shoot();
   const t=S.t,run=S.run,over=S.mode==='over',slow=calm?.25:1,w=calm?0:1;U.time.value=t*slow;
@@ -258,5 +258,5 @@ const warm=Object.keys(MAKE).map(k=>{const m=MAKE[k]();m.position.set(0,FLY,-S.r
 for(const[k,m]of warm){scene.remove(m);(pool[k]=pool[k]||[]).push(m)}
 let acc=0,cnt=0;
 function pace(raw){if(raw>=.2)return;acc+=raw;if(++cnt===50){if(acc/50>.0225&&ratio>.9){ratio=Math.max(.9,ratio*.8);size()}acc=cnt=0}}
-return{frame,size,put,drop,hit,pace,begin(){hist=[];body.rotation.set(0,0,0);wet=0}};
+return{frame,size,put,drop,hit,pace,begin(){hist=[];body.rotation.set(0,0,0);wet=0},dispose(){renderer.dispose();renderer.forceContextLoss()}};
 }

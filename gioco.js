@@ -1,6 +1,6 @@
 /* Partita, comandi e schermate. Lo stile grafico (film o cartone) è una vista intercambiabile. */
-import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=7';
-const VERS='7';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
+import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=8';
+const VERS='8';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
 /* se il browser ha in memoria una pagina di un'altra versione, la richiede aggiornata (una volta sola) */
 if(document.documentElement.dataset.v!==VERS&&!location.search.includes('v='+VERS)){location.replace(location.pathname+'?v='+VERS);throw new Error('aggiornamento')}
 const $=i=>document.getElementById(i),KEYF='scopa-volante-prova-film',KEY='scopa-volante-record',KEYS='scopa-volante-stile';
@@ -12,29 +12,38 @@ let start=0,stars=0,potions=0,smash=0,charge=0,safe=0,next=0,rows=0,open=[-1,0,1
 const pts=()=>Math.floor((S.run-start)/6)+stars*10+potions*50+smash*20;
 
 /* ---------- stili ---------- */
-const LOAD={film:()=>import('./film.js?v=7'),cartone:()=>import('./cartone.js?v=7')},BAR={film:'#060d11',cartone:'#5a1c3a'};
-const views={};let view=null,style=null,busy=false;
+const LOAD={film:()=>import('./film.js?v=8'),cartone:()=>import('./cartone.js?v=8')},BAR={film:'#060d11',cartone:'#5a1c3a'};
+let view=null,style=null,busy=false;
+/* chiude lo stile in uso e libera la memoria grafica: sui telefoni due scene 3D insieme possono bloccarsi */
+function chiudi(){if(!view)return;S.obs.forEach(view.drop);const c=$(style);c.replaceWith(c.cloneNode(false));view.dispose();view=null;style=null}
 async function use(name,save){
   if(busy||name===style)return;busy=true;
   if(name==='film')mem(KEYF,'1');   // se il 3D fa chiudere la pagina, al rientro si parte dal cartone
+  $('msg').textContent=name==='film'?'Preparo il Film 3D…':'Preparo il Cartone…';$('load').hidden=false;$('intro').classList.add('wait');
   try{
-    if(!views[name]){
-      $('load').hidden=false;$('msg').textContent='Preparo il volo…';$('intro').classList.add('wait');
-      const m=await LOAD[name]();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));   // lascia comparire il messaggio
-      views[name]=m.default($(name),S)}
-    if(view)S.obs.forEach(view.drop);
-    view=views[name];style=name;records();document.documentElement.dataset.stile=name;
+    const m=await LOAD[name]();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));   // lascia comparire il messaggio
+    chiudi();const c=$(name);
+    view=m.default(c,S);style=name;records();document.documentElement.dataset.stile=name;
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(c.isConnected)persa(name)});
     view.size();S.obs.forEach(view.put);view.frame(.001);
     document.querySelector('meta[name=theme-color]').content=BAR[name];
     for(const b of document.querySelectorAll('[data-usa]'))b.setAttribute('aria-pressed',b.dataset.usa===name);
+    $('cambia').textContent=name==='film'?'Passa al Cartone':'Passa al Film 3D';
     if(save)mem(KEYS,name);
     if(name==='film')setTimeout(()=>mem(KEYF,'0'),4000);else mem(KEYF,'0');
   }catch(e){
-    console.error(e);
-    if(name==='film'){mem(KEYF,'0');for(const b of document.querySelectorAll('[data-usa=film]'))b.disabled=true;$('avviso').hidden=false;busy=false;if(!view)await use('cartone')}
-    else throw e;
+    console.error(e);if(name!=='film')throw e;
+    mem(KEYF,'0');avviso('Il Film 3D non si è avviato: puoi riprovare o giocare in Cartone.');busy=false;if(style!=='cartone')await use('cartone')
   }finally{busy=false;$('load').hidden=true;$('intro').classList.remove('wait')}
 }
+function avviso(x){$('avviso').textContent=x;$('avviso').hidden=!x}
+/* il telefono ha tolto la grafica al gioco: dal film si passa al cartone, dal cartone si ricarica */
+async function persa(name){
+  if(busy)return;
+  if(name==='film'){avviso('Il telefono ha chiuso il Film 3D: puoi riprovare o giocare in Cartone.');home();await use('cartone')}
+  else{S.mode='idle';$('panel').hidden=true;$('intro').hidden=true;$('load').hidden=false;guasto()}}
+/* cambio chiesto da chi gioca: nuovo stile e ritorno alla schermata iniziale */
+async function scegli(name){if(busy)return;avviso('');if(S.mode!=='idle'){home()}await use(name,true)}
 
 /* ---------- regole ---------- */
 function put(k,x,z){const o={k,x,z,p:Math.random()*6};view.put(o);S.obs.push(o)}
@@ -62,33 +71,48 @@ function step(dt){
 /* ---------- schermate ---------- */
 let tt;function toast(x){const e=$('avvisi');e.textContent=x;e.classList.remove('via');void e.offsetWidth;e.classList.add('via');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('via'),1900)}
 function records(){const b=BEST[style];$('best').textContent=b;$('irec').textContent='Il tuo record: '+b;$('irec').hidden=!b}
-function show(a,b,c,d,scelta){$('pt').textContent=a;$('ps').textContent=b;$('pd').textContent=c;$('go').textContent=d;$('scelta2').hidden=!scelta;$('panel').hidden=false}
+function show(a,b,c,d,scelta){$('pt').textContent=a;$('ps').textContent=b;$('pd').textContent=c;$('go').textContent=d;$('cambia').hidden=!scelta;$('panel').hidden=false}
 function screens(){$('panel').hidden=true;$('intro').hidden=true;$('hud').hidden=false;$('lens').classList.add('gioco');$('barra').hidden=style!=='cartone';records();$('score').textContent=pts()}
-function begin(){S.obs.forEach(view.drop);S.obs=[];S.lane=S.px=S.fall=S.shake=0;start=S.run;stars=potions=rows=smash=charge=safe=0;S.magic=S.zone=0;$('carica').style.transform='scaleX(0)';$('barra').classList.remove('on');next=S.run+74;open=[-1,0,1];for(const v of Object.values(views))v.begin();S.mode='play';screens()}
+function begin(){S.obs.forEach(view.drop);S.obs=[];S.lane=S.px=S.fall=S.shake=0;start=S.run;stars=potions=rows=smash=charge=safe=0;S.magic=S.zone=0;$('carica').style.transform='scaleX(0)';$('barra').classList.remove('on');next=S.run+74;open=[-1,0,1];view.begin();avviso('');S.mode='play';screens()}
 function crash(){S.mode='over';overAt=performance.now();S.fall=0;S.shake=1;const p=pts(),was=BEST[style],rec=p>was;if(rec){BEST[style]=p;mem(style==='film'?KEY:KEY+'-cartone',p)}
   setTimeout(()=>{if(S.mode!=='over')return;records();show(rec?'Nuovo record':'Fine del volo',p,`${stars===1?'1 stella':stars+' stelle'}, ${potions===1?'1 pozione':potions+' pozioni'}${smash?smash===1?', 1 ostacolo sfondato':', '+smash+' ostacoli sfondati':''}.${rec?'':' Record: '+was+'.'}`,'Vola di nuovo',true)},900)}
+function azzera(){if(view)S.obs.forEach(view.drop);S.obs=[];S.mode='idle';S.lane=S.px=S.fall=S.shake=S.magic=S.zone=0;S.intro=1}
+function home(){azzera();view.begin();$('avvisi').classList.remove('via');
+  $('panel').hidden=true;$('hud').hidden=true;$('barra').hidden=true;$('lens').classList.remove('gioco');$('intro').hidden=false;records()}
 function pause(){if(S.mode==='play'){S.mode='pause';show('In pausa',pts(),'Fai swipe quando sei pronto.','Riprendi')}}
 function act(d){if(!view||busy)return;
   if(S.mode==='play')S.lane=Math.max(-1,Math.min(1,S.lane+d));else if(S.mode==='pause'){S.mode='play';screens()}else if(S.mode==='idle'||performance.now()-overAt>1300)begin()}
 
 /* ---------- comandi ---------- */
 let sx=null,sy=0,pid;
-addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;pid=e.pointerId});
-addEventListener('pointermove',e=>{if(sx===null||e.pointerId!==pid)return;const d=e.clientX-sx;if(Math.abs(d)>24&&Math.abs(d)>Math.abs(e.clientY-sy)){sx=null;act(Math.sign(d))}});
+addEventListener('pointerdown',e=>{if(e.target.closest('button')||!e.isPrimary)return;sx=e.clientX;sy=e.clientY;pid=e.pointerId});
+addEventListener('pointermove',e=>{if(sx===null||zoom()||e.pointerId!==pid)return;const d=e.clientX-sx;if(Math.abs(d)>24&&Math.abs(d)>Math.abs(e.clientY-sy)){sx=null;act(Math.sign(d))}});
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>sx=null);
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+/* niente zoom per sbaglio: pizzico e doppio tocco sono bloccati. Se però la pagina è già ingrandita,
+   i gesti tornano liberi, il gioco va in pausa e un tasto riporta alla vista normale */
+const vv=window.visualViewport,zoom=()=>!!vv&&vv.scale>1.02,ferma=e=>{if(!zoom()&&e.cancelable)e.preventDefault()},NP={passive:false};
+document.addEventListener('touchmove',ferma,NP);
+document.addEventListener('touchstart',e=>{if(e.touches.length>1){sx=null;ferma(e)}},NP);
+for(const n of['gesturestart','gesturechange','dblclick'])document.addEventListener(n,ferma,NP);
+let tocco=0;document.addEventListener('touchend',e=>{const n=performance.now();if(n-tocco<350&&!e.target.closest('button'))ferma(e);tocco=n},NP);
+const metaV=document.querySelector('meta[name=viewport]'),VISTA=metaV.content;
+function normale(){metaV.content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1.001,user-scalable=no';setTimeout(()=>{metaV.content=VISTA},120)}
+function controllaZoom(){const z=zoom(),b=$('zoom');document.documentElement.classList.toggle('ingrandita',z);b.hidden=!z;if(!z)return;
+  pause();const k=1/vv.scale;b.style.transform=`translate(${vv.offsetLeft+vv.width/2}px,${vv.offsetTop+vv.height-20*k}px) scale(${k}) translate(-50%,-100%)`}
+let eraZoom=false;
+if(vv)for(const n of['resize','scroll'])vv.addEventListener(n,()=>{controllaZoom();if(zoom()&&!eraZoom)setTimeout(normale,350);eraZoom=zoom()});
+$('zoom').addEventListener('click',()=>{normale();setTimeout(()=>{if(zoom())location.replace(location.pathname+'?r='+Date.now())},600)});
 addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&!e.repeat){e.preventDefault();act(d)}});
 $('go').addEventListener('click',()=>act(0));
-for(const b of document.querySelectorAll('[data-usa]'))b.addEventListener('click',()=>use(b.dataset.usa,true));
+for(const b of document.querySelectorAll('[data-usa]'))b.addEventListener('click',()=>scegli(b.dataset.usa));
+$('cambia').addEventListener('click',()=>scegli(style==='film'?'cartone':'film'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(view&&!busy){view.size();view.frame(.001)}});
-$('film').addEventListener('webglcontextlost',e=>{e.preventDefault();if(style!=='film')return;pause();for(const b of document.querySelectorAll('[data-usa=film]'))b.disabled=true;$('avviso').hidden=false;use('cartone')});
-$('cartone').addEventListener('webglcontextlost',e=>{e.preventDefault();if(style!=='cartone')return;pause();$('panel').hidden=true;$('load').hidden=false;guasto()});
 addEventListener('pagehide',()=>mem(KEYF,'0'));   // uscita normale: non è un blocco del 3D
 
 /* ---------- avvio ---------- */
 let last=0;
 function loop(n){const raw=(n-last)/1000||0,dt=Math.min(.04,raw);last=n;if(!busy){if(S.mode!=='pause')step(dt);view.frame(dt);view.pace?.(raw)}requestAnimationFrame(loop)}
 const crollo=mem(KEYF)==='1';
-if(crollo){$('avviso').textContent='Il 3D si era bloccato: sei nello stile Cartone.';$('avviso').hidden=false}
+if(crollo)avviso('Il Film 3D si era bloccato: puoi riprovare o giocare in Cartone.');
 use(crollo||mem(KEYS)==='cartone'?'cartone':'film').then(()=>{$('intro').hidden=false;requestAnimationFrame(loop)}).catch(e=>{$('load').hidden=false;guasto(e)});
