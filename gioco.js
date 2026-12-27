@@ -1,6 +1,9 @@
 /* Partita, comandi e schermate. Lo stile grafico (film o cartone) è una vista intercambiabile. */
-import { calm, pick, SPEED, GAP, FAR } from './regole.js';
-const $=i=>document.getElementById(i),KEY='scopa-volante-record',KEYS='scopa-volante-stile';
+import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=5';
+const VERS='5';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
+/* se il browser ha in memoria una pagina di un'altra versione, la richiede aggiornata (una volta sola) */
+if(document.documentElement.dataset.v!==VERS&&!location.search.includes('v='+VERS)){location.replace(location.pathname+'?v='+VERS);throw new Error('aggiornamento')}
+const $=i=>document.getElementById(i),KEYF='scopa-volante-prova-film',KEY='scopa-volante-record',KEYS='scopa-volante-stile';
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let best=+mem(KEY)||0;
 const S={mode:'idle',lane:0,px:0,run:0,t:0,fall:0,shake:0,intro:1,obs:[]};
@@ -8,10 +11,11 @@ let start=0,stars=0,potions=0,next=0,rows=0,open=[-1,0,1],overAt=0;
 const pts=()=>Math.floor((S.run-start)/6)+stars*10+potions*50;
 
 /* ---------- stili ---------- */
-const LOAD={film:()=>import('./film.js'),cartone:()=>import('./cartone.js')},BAR={film:'#060d11',cartone:'#5a1c3a'};
+const LOAD={film:()=>import('./film.js?v=5'),cartone:()=>import('./cartone.js?v=5')},BAR={film:'#060d11',cartone:'#5a1c3a'};
 const views={};let view=null,style=null,busy=false;
 async function use(name,save){
   if(busy||name===style)return;busy=true;
+  if(name==='film')mem(KEYF,'1');   // se il 3D fa chiudere la pagina, al rientro si parte dal cartone
   try{
     if(!views[name]){
       $('load').hidden=false;$('msg').textContent='Preparo il volo…';$('intro').classList.add('wait');
@@ -23,9 +27,10 @@ async function use(name,save){
     document.querySelector('meta[name=theme-color]').content=BAR[name];
     for(const b of document.querySelectorAll('[data-usa]'))b.setAttribute('aria-pressed',b.dataset.usa===name);
     if(save)mem(KEYS,name);
+    if(name==='film')setTimeout(()=>mem(KEYF,'0'),4000);else mem(KEYF,'0');
   }catch(e){
     console.error(e);
-    if(name==='film'){for(const b of document.querySelectorAll('[data-usa=film]'))b.disabled=true;$('avviso').hidden=false;busy=false;if(!view)await use('cartone')}
+    if(name==='film'){mem(KEYF,'0');for(const b of document.querySelectorAll('[data-usa=film]'))b.disabled=true;$('avviso').hidden=false;busy=false;if(!view)await use('cartone')}
     else throw e;
   }finally{busy=false;$('load').hidden=true;$('intro').classList.remove('wait')}
 }
@@ -69,13 +74,13 @@ $('go').addEventListener('click',()=>act(0));
 for(const b of document.querySelectorAll('[data-usa]'))b.addEventListener('click',()=>use(b.dataset.usa,true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(view&&!busy){view.size();view.frame(.001)}});
-$('film').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
+$('film').addEventListener('webglcontextlost',e=>{e.preventDefault();if(style!=='film')return;pause();for(const b of document.querySelectorAll('[data-usa=film]'))b.disabled=true;$('avviso').hidden=false;use('cartone')});
+addEventListener('pagehide',()=>mem(KEYF,'0'));   // uscita normale: non è un blocco del 3D
 
 /* ---------- avvio ---------- */
 if(best){$('irec').textContent='Il tuo record: '+best;$('irec').hidden=false}
-await use(mem(KEYS)==='cartone'?'cartone':'film');
-$('intro').hidden=false;
 let last=0;
 function loop(n){const raw=(n-last)/1000||0,dt=Math.min(.04,raw);last=n;if(!busy){if(S.mode!=='pause')step(dt);view.frame(dt);view.pace?.(raw)}requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
-//TEST
+const crollo=mem(KEYF)==='1';
+if(crollo){$('avviso').textContent='Il 3D si era bloccato: sei nello stile Cartone.';$('avviso').hidden=false}
+use(crollo||mem(KEYS)==='cartone'?'cartone':'film').then(()=>{$('intro').hidden=false;requestAnimationFrame(loop)}).catch(e=>{$('load').hidden=false;guasto(e)});

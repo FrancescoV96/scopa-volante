@@ -1,4 +1,4 @@
-import { calm, R, FLY } from './regole.js';
+import { calm, R, FLY } from './regole.js?v=5';
 
 /* Vista "cartone": tramonto a colori caldi disegnato in 2D. S è la partita, le regole stanno in gioco.js */
 export default function cartone(cv,S){

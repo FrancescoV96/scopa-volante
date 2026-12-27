@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8">
+<html lang="it" data-v="5"><head><meta charset="utf-8">
 <title>Scopa volante</title>
 <meta name="description" content="Schiva torri, pipistrelli e nuvole con uno swipe. Quanto lontano riesci a volare?">
 <meta property="og:type" content="website">
@@ -34,6 +34,7 @@ p{margin:0}
 #hud div:last-child{text-align:right}
 #intro,#load{position:absolute;inset:0;padding:30px 20px 28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;pointer-events:none}
 #load{justify-content:center}
+#riprova{width:200px;pointer-events:auto;background:#e6c489;color:#1a130a}
 #intro p{max-width:33ch;margin-inline:auto;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .swipe{display:flex;gap:14px;align-items:center;justify-content:center;font-weight:700;font-size:20px;margin-bottom:6px;text-shadow:0 1px 10px rgba(0,0,0,.9)}
 .swipe svg{width:30px;height:20px;animation:l 1.8s ease-in-out infinite}.swipe svg:last-child{animation-name:r}
@@ -64,10 +65,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-height:520px){h1,[data-stile=cartone] h1{font-size:30px}.scelta{margin-bottom:8px}#panel .scelta{margin-top:8px}#intro{padding-block:16px}#panel{top:50%;padding:14px 20px}#panel .big{font-size:38px}button{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="modulepreload" href="regole.js"></head><body>
+<link rel="modulepreload" href="regole.js?v=5"></head><body>
 <canvas id="film" role="img" aria-label="Una scopa vola di notte sopra un lago illuminato dalla luna, verso un castello"></canvas>
 <canvas id="cartone" role="img" aria-label="Una scopa vola al tramonto sopra un lago, verso un castello"></canvas><div id="lens"></div>
-<div id="load"><p id="msg">Preparo il volo…</p></div>
+<div id="load"><p id="msg">Preparo il volo…</p><button id="riprova" type="button" hidden>Ricarica</button></div>
 <div id="hud" hidden><div>Punti<b id="score">0</b></div><div>Record<b id="best">0</b></div></div>
 <div id="intro" hidden><div><h1>Scopa volante</h1></div>
 <div><div class="scelta" id="scelta1" role="group" aria-label="Stile grafico"><button type="button" data-usa="film" aria-pressed="false">Film 3D</button><button type="button" data-usa="cartone" aria-pressed="false">Cartone</button></div><p id="avviso" hidden>Il 3D non è disponibile su questo dispositivo.</p><div class="swipe"><svg viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 10H3M11 2 3 10l8 8"/></svg>Fai swipe per partire<svg viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h25M19 2l8 8-8 8"/></svg></div>
@@ -75,8 +76,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="panel" role="dialog" aria-live="polite" hidden><h2 id="pt"></h2><p class="big" id="ps"></p><p id="pd"></p><button id="go" type="button"></button><div class="scelta" id="scelta2" role="group" aria-label="Stile grafico"><button type="button" data-usa="film" aria-pressed="false">Film 3D</button><button type="button" data-usa="cartone" aria-pressed="false">Cartone</button></div></div>
 <script>
 /* se il gioco non parte, lo dice invece di lasciare lo schermo vuoto */
-function guasto(){const l=document.getElementById('load');if(!l.hidden)document.getElementById('msg').textContent='Non riesco ad avviare il gioco su questo dispositivo. Prova ad aggiornare il browser o ad aprire il link con Chrome o Safari.'}
+function guasto(e){var l=document.getElementById('load'),t=document.getElementById('msg'),b=document.getElementById('riprova');
+  if(l.hidden||/aggiornamento/.test(e&&(e.message||e.reason)||''))return;
+  t.textContent='Il gioco non si è avviato. Premi Ricarica; se succede ancora, aggiorna il browser.';b.hidden=false}
 addEventListener('error',guasto,true);addEventListener('unhandledrejection',guasto);
+setTimeout(function(){if(!document.documentElement.dataset.stile)guasto()},20000);
+document.getElementById('riprova').onclick=function(){location.replace(location.pathname+'?r='+Date.now())};
 </script>
-<script type="module" src="gioco.js"></script>
+<script type="module" src="gioco.js?v=5"></script>
 </body></html>

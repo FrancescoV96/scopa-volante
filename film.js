@@ -2,7 +2,7 @@ import * as THREE from './lib/three.module.min.js';
 import { Water } from './lib/Water.js';
 import { mergeGeometries } from './lib/BufferGeometryUtils.js';
 
-import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js';
+import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=5';
 
 /* Vista "film": disegna in 3D la partita S, senza conoscere le regole */
 export default function film(canvas,S){
@@ -208,7 +208,7 @@ const flaG=new THREE.LatheGeometry(L2([[0,-.27],[.17,-.26],[.25,-.14],[.25,-.02]
 const potF=addS(glowT,'#2ff0b4',.75);
 function potion(){const g=new THREE.Group();g.spin=new THREE.Group();g.spin.add(new THREE.Mesh(liG,liq),new THREE.Mesh(coG,corkM),new THREE.Mesh(flaG,glass));g.spin.rotation.z=.2;g.add(sprite(potF,1.9,0,0,-.1),g.spin);return g}
 const MAKE={tower,bat:bats,cloud:storm,star,potion},pool={};
-function put(o){const m=(pool[o.k]||=[]).pop()||MAKE[o.k]();m.position.set(o.x*LANE,o.k==='tower'?0:FLY,-o.z);scene.add(m);o.m=m}
+function put(o){const m=(pool[o.k]=pool[o.k]||[]).pop()||MAKE[o.k]();m.position.set(o.x*LANE,o.k==='tower'?0:FLY,-o.z);scene.add(m);o.m=m}
 function drop(o){if(!o.m)return;scene.remove(o.m);pool[o.k].push(o.m);o.m=null}
 
 /* ---------- rive, nebbia, scintille ---------- */
@@ -262,7 +262,7 @@ function size(){const w=innerWidth,h=innerHeight;asp=w/h;renderer.setPixelRatio(
 /* prepara ogni oggetto prima della partita, così il primo ostacolo non fa scattare il gioco */
 size();
 const warm=Object.keys(MAKE).map(k=>{const m=MAKE[k]();m.position.set(0,FLY,-S.run-20);scene.add(m);return[k,m]});frame(.001);
-for(const[k,m]of warm){scene.remove(m);(pool[k]||=[]).push(m)}
+for(const[k,m]of warm){scene.remove(m);(pool[k]=pool[k]||[]).push(m)}
 let acc=0,cnt=0;
 /* se il telefono fatica, abbassa la risoluzione invece dei fotogrammi */
 function pace(raw){if(raw>=.2)return;acc+=raw;if(++cnt===50){if(acc/50>.0225&&ratio>.8){ratio=Math.max(.8,ratio*.8);size()}acc=cnt=0}}
