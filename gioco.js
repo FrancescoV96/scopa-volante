@@ -1,6 +1,6 @@
 /* Partita, comandi e schermate. Lo stile grafico (film o cartone) è una vista intercambiabile. */
-import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=6';
-const VERS='6';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
+import { calm, pick, SPEED, GAP, FAR } from './regole.js?v=7';
+const VERS='7';   // da aumentare a ogni pubblicazione, qui, negli import e in index.html
 /* se il browser ha in memoria una pagina di un'altra versione, la richiede aggiornata (una volta sola) */
 if(document.documentElement.dataset.v!==VERS&&!location.search.includes('v='+VERS)){location.replace(location.pathname+'?v='+VERS);throw new Error('aggiornamento')}
 const $=i=>document.getElementById(i),KEYF='scopa-volante-prova-film',KEY='scopa-volante-record',KEYS='scopa-volante-stile';
@@ -12,7 +12,7 @@ let start=0,stars=0,potions=0,smash=0,charge=0,safe=0,next=0,rows=0,open=[-1,0,1
 const pts=()=>Math.floor((S.run-start)/6)+stars*10+potions*50+smash*20;
 
 /* ---------- stili ---------- */
-const LOAD={film:()=>import('./film.js?v=6'),cartone:()=>import('./cartone.js?v=6')},BAR={film:'#060d11',cartone:'#5a1c3a'};
+const LOAD={film:()=>import('./film.js?v=7'),cartone:()=>import('./cartone.js?v=7')},BAR={film:'#060d11',cartone:'#5a1c3a'};
 const views={};let view=null,style=null,busy=false;
 async function use(name,save){
   if(busy||name===style)return;busy=true;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-v="6"><head><meta charset="utf-8">
+<html lang="it" data-v="7"><head><meta charset="utf-8">
 <title>Scopa volante</title>
 <meta name="description" content="Schiva torri, pipistrelli e nuvole con uno swipe. Quanto lontano riesci a volare?">
 <meta property="og:type" content="website">
@@ -75,7 +75,7 @@ html:not([data-stile=cartone]) :is(.solo,#barra){display:none!important}
 @media(max-height:520px){h1,[data-stile=cartone] h1{font-size:30px}.scelta{margin-bottom:8px}#panel .scelta{margin-top:8px}#intro{padding-block:16px}#panel{top:50%;padding:14px 20px}#panel .big{font-size:38px}button{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){#avvisi.via{opacity:1}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="modulepreload" href="regole.js?v=6"></head><body>
+<link rel="modulepreload" href="regole.js?v=7"></head><body>
 <canvas id="film" role="img" aria-label="Una scopa vola di notte sopra un lago illuminato dalla luna, verso un castello"></canvas>
 <canvas id="cartone" role="img" aria-label="Una scopa vola al tramonto sopra un lago, verso un castello"></canvas><div id="lens"></div>
 <div id="load"><p id="msg">Preparo il volo…</p><button id="riprova" type="button" hidden>Ricarica</button></div>
@@ -95,5 +95,5 @@ addEventListener('error',guasto,true);addEventListener('unhandledrejection',guas
 setTimeout(function(){if(!document.documentElement.dataset.stile)guasto()},20000);
 document.getElementById('riprova').onclick=function(){location.replace(location.pathname+'?r='+Date.now())};
 </script>
-<script type="module" src="gioco.js?v=6"></script>
+<script type="module" src="gioco.js?v=7"></script>
 </body></html>

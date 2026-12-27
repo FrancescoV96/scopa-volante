@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.module.min.js';
 import { mergeGeometries, mergeVertices } from './lib/BufferGeometryUtils.js';
-import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=6';
+import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=7';
 
 /* Vista "cartone": 3D con ombre a fasce e contorni, sempre a colori caldi. S è la partita, le regole stanno in gioco.js */
 export default function cartone(canvas,S){
@@ -101,34 +101,30 @@ const lake=new THREE.Mesh(new THREE.PlaneGeometry(360,240,24,90).rotateX(-Math.P
 /* ---------- LA SCOPA ---------- */
 const broom=new THREE.Group(),body=new THREE.Group();scene.add(broom);broom.add(body);
 {
-  /* manico: lungo e sinuoso, con la punta che si arriccia appena */
-  const wood=[part(rope([[0,.02,.8],[.02,.02,.1],[-.05,.06,-.7],[.06,.08,-1.5],[.01,.16,-2.2],[-.03,.42,-2.62],[-.02,.7,-2.62]],s=>.1-.03*s+.026*Math.exp(-(((s-.3)/.022)**2))+.022*Math.exp(-(((s-.58)/.02)**2)),80,16),'#d9854a','#9a4a28'),
-    part(ball(.082,-.02,.71,-2.61,1,1,1,14),'#e89a5c','#b8602f')];
-  const nl=[];for(const[x,y,z]of[[.0,.125,-.36],[.045,.165,-1.25]]){const k=part(ball(.045,x,y,z,1,.35,1.5,12),'#7a3420');wood.push(k);nl.push(k)}
+  /* manico: lungo e sinuoso, dritto in avanti */
+  const wood=[part(rope([[0,.01,.8],[.02,.0,.1],[-.03,.03,-.7],[.035,.04,-1.5],[0,.05,-2.35]],s=>.1-.03*s+.026*Math.exp(-(((s-.3)/.022)**2))+.022*Math.exp(-(((s-.58)/.02)**2)),80,16),'#d9854a','#9a4a28'),
+    part(ball(.078,0,.05,-2.35,1,1,1,14),'#e89a5c','#b8602f')];
+  const nl=[];for(const[x,y,z]of[[-.01,.1,-.36],[.03,.115,-1.25]]){const k=part(ball(.045,x,y,z,1,.35,1.5,12),'#7a3420');wood.push(k);nl.push(k)}
   body.add(model(wood,'hero',nl)());
-  /* saggina: tre gusci affusolati uno dentro l'altro, a ciocche ordinate con la punta */
+  /* saggina: poche ciocche larghe e morbide, che scendono appena verso il fondo */
   const shell=(n,len,k,ph,c1,c2,dark)=>{
     const SEG=n*10,RINGS=26,pos=[],col=[],idx=[],a=C(c1),b=C(c2),d=C(dark);
-    const prof=s=>s<.1?.115+.05*s/.1:.165+.27*Math.sin(Math.min(1,(s-.1)/.5)*Math.PI/2)*(1-.42*Math.max(0,(s-.5)/.5)**1.5);
+    const prof=s=>s<.1?.115+.05*s/.1:.165+.2*Math.sin(Math.min(1,(s-.1)/.5)*Math.PI/2)*(1-.42*Math.max(0,(s-.5)/.5)**1.5);
     for(let r=0;r<=RINGS;r++)for(let q=0;q<=SEG;q++){const s=r/RINGS,t=q/SEG*n,f=t-Math.floor(t),m=1-Math.abs(2*f-1),id=Math.floor(t)%n,       // m: 0 nel solco, 1 al centro della ciocca
-        L=len*(1+.07*Math.sin(id*2.7+ph)),tip=s**5,z=.5+L*s-.42*tip*(1-m)**1.1*(.6+.4*s),ang=q/SEG*T+ph+.18*s*s,
+        L=len*(1+.07*Math.sin(id*2.7+ph)),tip=s**5,z=.5+L*s-.34*tip*(1-m)**1.1*(.6+.4*s),ang=q/SEG*T+ph+.18*s*s,
         rad=prof(s)*k*(1-.13*(1-m)**2*Math.min(1,s*4))*(1-.16*tip*m);
-      pos.push(Math.cos(ang)*rad,Math.sin(ang)*rad*.94,z);
-      const base=id%2?a:b,g=Math.max(0,1-m*4.5)*.75*Math.min(1,s*5),h=.86+.22*s;col.push((base.x*(1-g)+d.x*g)*h,(base.y*(1-g)+d.y*g)*h,(base.z*(1-g)+d.z*g)*h,0)}
+      pos.push(Math.cos(ang)*rad,Math.sin(ang)*rad*.94-.42*s*s,z);
+      const base=id%2?a:b,g=Math.max(0,1-m*5)*.6*Math.min(1,s*5),h=.86+.22*s;col.push((base.x*(1-g)+d.x*g)*h,(base.y*(1-g)+d.y*g)*h,(base.z*(1-g)+d.z*g)*h,0)}
     for(let r=0;r<RINGS;r++)for(let q=0;q<SEG;q++){const o=r*(SEG+1)+q;idx.push(o,o+1,o+SEG+1,o+1,o+SEG+2,o+SEG+1)}
     /* fondo chiuso verso l'interno */
-    const c=pos.length/3;pos.push(0,0,.5+len*.62);col.push(d.x,d.y,d.z,0);const e=RINGS*(SEG+1);for(let q=0;q<SEG;q++)idx.push(e+q,e+q+1,c);
+    const c=pos.length/3;pos.push(0,-.2,.5+len*.66);col.push(d.x,d.y,d.z,0);const e=RINGS*(SEG+1);for(let q=0;q<SEG;q++)idx.push(e+q,e+q+1,c);
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('col',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();return g.toNonIndexed()};
-  body.add(model([shell(13,1.85,1,0,'#ffc94f','#f7ae38','#b8601f')],'hero')(),model([shell(10,2.05,.74,.3,'#ffe08a','#ffc654','#c8702a')],'hero')(),model([shell(6,2.2,.42,.1,'#fff0b0','#ffdc7c','#d88a38')],'hero')());
-  /* legature e grande fiocco rosso */
+  body.add(model([shell(9,1.72,1,.17,'#f3b856','#e6a243','#a8662a')],'hero')(),model([shell(6,1.66,.66,.5,'#e09a40','#d08a36','#96561f')],'hero')());
+  /* semplici legature, senza fiocco */
   const rb=[],ring=(z,r,t,c,d)=>rb.push(part(new THREE.TorusGeometry(r,t,12,30).translate(0,0,z),c,d));
-  ring(.5,.125,.045,'#ffe07a','#e09a30');ring(.62,.17,.07,'#ff6a4c','#c22a3a');ring(.98,.345,.03,'#ff7a58','#c22a3a');
-  for(const m of[-1,1]){const l=rope([[0,0,0],[m*.2,.16,-.05],[m*.46,.2,-.04],[m*.5,.02,.02],[m*.26,-.05,.03],[0,0,0]],()=>.075,30,12);l.translate(0,.3,.6);rb.push(part(l,'#ff7a58','#cf3040'));
-    const f=ball(.2,0,0,0,1,.62,.22,14);f.rotateZ(m*.2);f.translate(m*.3,.37,.59);rb.push(part(f,'#c22a3e','#96203a'));
-    rb.push(part(rope([[m*.04,.29,.62],[m*.2,.3,.84],[m*.3,.44,1.06],[m*.42,.42,1.3]],s=>.055+.035*s-(s>.97?.07:0),18,10),'#f4553f','#c02a42'))}
-  rb.push(part(ball(.115,0,.31,.62,1.1,.95,1,16),'#ff9070','#d8343e'));
+  ring(.5,.125,.042,'#b8492f','#7c2a2a');ring(.59,.15,.046,'#c9563a','#8a3030');ring(.68,.2,.042,'#b8492f','#7c2a2a');
   body.add(model(rb,'hero')());
-  body.scale.setScalar(1.06);
+  body.scale.setScalar(.88);
 }
 
 /* ---------- scia ---------- */
@@ -244,11 +240,11 @@ function frame(dt){
   for(const g of lan){const s=U.star.value;g.visible=s>.02;g.scale.setScalar(Math.max(.01,s*2.1));g.position.y+=dt*.35;if(g.position.z>-run+8||g.position.y>19){g.position.z=-run-R(60,125);g.position.y=R(1.5,12);g.position.x=pick([-1,1])*R(4.5,18)}g.rotation.z=Math.sin(t*1.2+g.ph)*.12}
   /* scopa */
   const dx=S.lane-S.px,y0=FLY+w*Math.sin(t*2.2)*.09;
-  if(!over){wet=0;const st=Math.min(.22,Math.abs(dx)*.2);broom.position.set(S.px*LANE,y0,-run);broom.scale.set(1+st*.3+pop*.12,1-st*.25+pop*.12,1+st*.35-pop*.06);body.rotation.set(.36-.14*S.intro+w*Math.sin(t*2.2+1)*.04,-dx*.5+w*Math.sin(t*1.1)*.04,-dx*.95+w*Math.sin(t*1.5)*.07)}
-  else{const y=y0-S.fall*S.fall*5+S.fall*2.4;broom.scale.setScalar(1);if(y<-.2&&!wet){wet=1;burst(S.px*LANE,.1,-run,FOAM,40,4,0,.36)}broom.position.y=Math.max(-3,y);body.rotation.x=.36-S.fall*2;body.rotation.z+=dt*7*w}
+  if(!over){wet=0;const st=Math.min(.22,Math.abs(dx)*.2);broom.position.set(S.px*LANE,y0,-run);broom.scale.set(1+st*.3+pop*.12,1-st*.25+pop*.12,1+st*.35-pop*.06);body.rotation.set(.04+w*Math.sin(t*2.2+1)*.04,-dx*.5+w*Math.sin(t*1.1)*.04,-dx*.95+w*Math.sin(t*1.5)*.07)}
+  else{const y=y0-S.fall*S.fall*5+S.fall*2.4;broom.scale.setScalar(1);if(y<-.2&&!wet){wet=1;burst(S.px*LANE,.1,-run,FOAM,40,4,0,.36)}broom.position.y=Math.max(-3,y);body.rotation.x=.04-S.fall*2;body.rotation.z+=dt*7*w}
   /* scia: ripercorre le posizioni appena passate */
   if(!over){hist.push([run,S.px]);while(hist.length>90)hist.shift()}
-  let j=hist.length-1;for(let i=0;i<TN;i++){const d=2.3+i*.22,rr=run-d;while(j>0&&hist[j][0]>rr)j--;const x=(hist[j]?hist[j][1]:S.px)*LANE,e=i/(TN-1),wd=(.1+.36*mg)*(1-e*.35),y=y0-.55+w*Math.sin(t*9-i*.45)*.07*(.4+mg);
+  let j=hist.length-1;for(let i=0;i<TN;i++){const d=1.75+i*.24,rr=run-d;while(j>0&&hist[j][0]>rr)j--;const x=(hist[j]?hist[j][1]:S.px)*LANE,e=i/(TN-1),wd=(.1+.36*mg)*(1-e*.35),y=y0-.36+w*Math.sin(t*9-i*.45)*.07*(.4+mg);
     for(let b=0;b<4;b++)for(let s=0;s<2;s++){const n=(i*8+b*2+s),u=(b+s)/4*2-1;tp[n*3]=x+u*wd;tp[n*3+1]=y;tp[n*3+2]=-run+d;const c=TB[b],a=(1-e)*(over?0:.35+.6*mg)*Math.min(1,i/2);tc[n*4]=c.x;tc[n*4+1]=c.y;tc[n*4+2]=c.z;tc[n*4+3]=a}}
   tg.attributes.position.needsUpdate=tg.attributes.col.needsUpdate=true;
   if(!over&&!calm&&Math.random()<dt*(10+60*mg))emit(broom.position.x+R(-.3,.3),y0+R(-.2,.3),-run+2,R(-.6,.6),R(-.2,1.2),-SPEED*.6,pick(mg>.5?CONF:GOLD),R(.4,.8),R(.12,.24),1,1);

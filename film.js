@@ -2,7 +2,7 @@ import * as THREE from './lib/three.module.min.js';
 import { Water } from './lib/Water.js';
 import { mergeGeometries } from './lib/BufferGeometryUtils.js';
 
-import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=6';
+import { calm, pick, R, LANE, SPEED, FLY, FAR } from './regole.js?v=7';
 
 /* Vista "film": disegna in 3D la partita S, senza conoscere le regole */
 export default function film(canvas,S){
